@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mega-Sena PRO 5.0</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto}
+
+body{
+background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+color:#fff;
+padding:15px;
+}
+
+h1{text-align:center;margin-bottom:15px;font-size:22px}
+
+.card{
+background:rgba(255,255,255,0.06);
+padding:15px;
+border-radius:20px;
+margin-bottom:15px;
+backdrop-filter:blur(12px);
+}
+
+input,select{
+width:100%;
+padding:12px;
+margin:8px 0 12px 0;
+border-radius:12px;
+border:none;
+font-size:16px;
+}
+
+button{
+width:100%;
+padding:14px;
+border:none;
+border-radius:14px;
+font-weight:bold;
+font-size:16px;
+margin-top:8px;
+cursor:pointer;
+}
+
+.generate{background:#ffb400;color:#000}
+.clear{background:#ff3b3b;color:#fff}
+.export{background:#0099ff;color:#fff}
+
+.ball{
+display:inline-flex;
+justify-content:center;
+align-items:center;
+width:45px;height:45px;
+margin:5px;
+border-radius:50%;
+background:linear-gradient(145deg,#00ff99,#00cc77);
+color:#000;
+font-weight:bold;
+}
+
+.game-card{
+text-align:center;
+margin-top:10px;
+}
+
+.history{
+max-height:200px;
+overflow-y:auto;
+}
+
+.stats{
+margin-top:15px;
+}
+
+canvas{
+background:#fff;
+border-radius:15px;
+padding:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎰 Mega-Sena PRO 5.0</h1>
+
+<div class="card">
+<label>Quantidade de Jogos</label>
+<input type="number" id="quantity" value="1" min="1" max="100">
+
+<label>Modo</label>
+<select id="mode">
+<option value="random">Aleatório</option>
+<option value="balanced">Balanceado (3 pares / 3 ímpares)</option>
+</select>
+
+<button class="generate" onclick="generateGames()">Gerar Jogos</button>
+<button class="export" onclick="exportGames()">Exportar .txt</button>
+<button class="clear" onclick="clearAll()">Limpar Tudo</button>
+</div>
+
+<div class="card history" id="history"></div>
+
+<div class="card stats">
+<h3 style="margin-bottom:10px">📊 Estatísticas</h3>
+<canvas id="chart"></canvas>
+</div>
+
+<script>
+let historyList=[];
+let frequency=Array(61).fill(0);
+let chart;
+
+function generateSingle(mode){
+let numbers=[];
+if(mode==="balanced"){
+let evens=[],odds=[];
+while(evens.length<3){
+let n=Math.floor(Math.random()*60)+1;
+if(n%2===0&&!evens.includes(n)) evens.push(n);
+}
+while(odds.length<3){
+let n=Math.floor(Math.random()*60)+1;
+if(n%2!==0&&!odds.includes(n)) odds.push(n);
+}
+numbers=[...evens,...odds];
+}else{
+while(numbers.length<6){
+let n=Math.floor(Math.random()*60)+1;
+if(!numbers.includes(n)) numbers.push(n);
+}
+}
+return numbers.sort((a,b)=>a-b);
+}
+
+function generateGames(){
+let qty=parseInt(document.getElementById("quantity").value);
+let mode=document.getElementById("mode").value;
+let history=document.getElementById("history");
+
+for(let i=0;i<qty;i++){
+let game=generateSingle(mode);
+historyList.push(game);
+
+game.forEach(num=>frequency[num]++);
+
+let card=document.createElement("div");
+card.className="game-card";
+
+game.forEach(num=>{
+let ball=document.createElement("span");
+ball.className="ball";
+ball.textContent=num.toString().padStart(2,'0');
+card.appendChild(ball);
+});
+
+history.prepend(card);
+}
+updateChart();
+}
+
+function updateChart(){
+let labels=[];
+let data=[];
+for(let i=1;i<=60;i++){
+if(frequency[i]>0){
+labels.push(i);
+data.push(frequency[i]);
+}
+}
+
+if(chart) chart.destroy();
+
+chart=new Chart(document.getElementById("chart"),{
+type:"bar",
+data:{
+labels:labels,
+datasets:[{
+label:"Frequência",
+data:data
+}]
+},
+options:{
+responsive:true,
+plugins:{
+legend:{display:false}
+}
+}
+});
+}
+
+function clearAll(){
+historyList=[];
+frequency=Array(61).fill(0);
+document.getElementById("history").innerHTML="";
+if(chart) chart.destroy();
+}
+
+function exportGames(){
+if(historyList.length===0)return;
+let content="";
+historyList.forEach((g,i)=>{
+content+="Jogo "+(i+1)+": "+g.join(" - ")+"\n";
+});
+let blob=new Blob([content],{type:"text/plain"});
+let link=document.createElement("a");
+link.href=URL.createObjectURL(blob);
+link.download="jogos-mega-sena.txt";
+link.click();
+}
+</script>
+
+</body>
+</html>
